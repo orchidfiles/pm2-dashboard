@@ -76,7 +76,7 @@ app.use((req, res, next) => {
 		return;
 	}
 
-	res.sendFile(join(webDistPath, 'index.html'));
+	res.sendFile('index.html', { root: webDistPath });
 });
 
 const port = configService.config.API_PORT;

@@ -12,7 +12,8 @@ type AppState = 'loading' | 'setup' | 'login' | 'app';
 
 let appState = $state<AppState>('loading');
 
-const isSetupPath = window.location.pathname === '/setup';
+const setupPath = new URL('setup', document.baseURI).pathname;
+const isSetupPath = window.location.pathname === setupPath;
 
 onMount(async () => {
 	if (isSetupPath) {
@@ -48,7 +49,7 @@ function handleLogin() {
 
 function handleSetupComplete() {
 	appState = 'app';
-	history.replaceState(null, '', '/');
+	history.replaceState(null, '', document.baseURI);
 }
 </script>
 

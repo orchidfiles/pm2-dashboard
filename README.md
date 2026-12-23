@@ -1,4 +1,4 @@
-# pm2-dashboard
+# PM2 Dashboard
 
 [![npm version](https://img.shields.io/npm/v/pm2-dashboard)](https://www.npmjs.com/package/pm2-dashboard)
 [![npm downloads per month](https://img.shields.io/npm/dm/pm2-dashboard)](https://www.npmjs.com/package/pm2-dashboard)
@@ -65,12 +65,14 @@ pm2 start pm2-dashboard
 ## Configuration
 
 ```bash
-pm2-dashboard --host=127.0.0.1 --port=4000 --db=~/.pm2-dashboard/data.db
+pm2-dashboard --host=127.0.0.1 --port=4000 --db=~/.pm2-dashboard/data.db --public-url=https://example.com/pm2/
 ```
 
 ```bash
-HOST=127.0.0.1 PORT=4000 DB_PATH=~/.pm2-dashboard/data.db pm2-dashboard
+HOST=127.0.0.1 PORT=4000 DB_PATH=~/.pm2-dashboard/data.db PUBLIC_URL=https://example.com/pm2/ pm2-dashboard
 ```
+
+`--public-url` is the address users open in the browser when the dashboard runs behind a reverse proxy. The CLI uses it to print the setup URL and to serve the UI under a sub-path.
 
 Config priority: CLI flags, environment variables, defaults.
 
@@ -124,9 +126,27 @@ Build the npm package from source:
 pnpm run package:build
 ```
 
-## Reverse proxy (nginx)
+## Setup on a VPS
 
-Run the dashboard on localhost and proxy it through nginx:
+Keep the dashboard on `127.0.0.1` and expose it only through a reverse proxy with TLS.
+
+1. Start the dashboard with PM2 and pass the public URL:
+
+   ```bash
+   npm install -g pm2-dashboard
+   pm2 start pm2-dashboard -- --public-url=https://dashboard.example.com/
+   pm2 save
+   ```
+
+2. Configure nginx (see below) and get a certificate with certbot.
+3. Find the setup URL in the logs: `pm2 logs pm2-dashboard --lines 50`. It already points to your domain.
+4. Open it and create the admin account.
+
+If you started without `--public-url`, the printed link points to `http://localhost:3000/setup?token=...`. Replace `http://localhost:3000/` with your public address and keep the `setup?token=...` part.
+
+The session cookie is marked `Secure` when nginx sends `X-Forwarded-Proto: https`. The dashboard trusts this header only from proxies on the same host (loopback).
+
+### nginx on a subdomain
 
 ```nginx
 server {
@@ -140,12 +160,30 @@ server {
         proxy_set_header Connection "upgrade";
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
         proxy_cache_bypass $http_upgrade;
     }
 }
 ```
 
-Run certbot separately for TLS.
+Run `certbot --nginx -d dashboard.example.com` for TLS.
+
+### nginx on a sub-path
+
+Start with `--public-url=https://example.com/pm2/`. The trailing slashes in both `location` and `proxy_pass` strip the `/pm2/` prefix before the request reaches the dashboard:
+
+```nginx
+location /pm2/ {
+    proxy_pass http://127.0.0.1:3000/;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
 
 ## Why
 

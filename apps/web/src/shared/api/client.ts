@@ -4,9 +4,13 @@ interface ApiErrorBody {
 	errors?: string[];
 }
 
+/**
+ * API routes are absolute (`/api/...`) in shared constants. They are resolved against `document.baseURI`
+ * so the dashboard works behind a reverse proxy under a sub-path (the server rewrites `<base href>`).
+ */
 export class ApiClient {
 	static async get<T>(url: string): Promise<T> {
-		const res = await fetch(url);
+		const res = await fetch(this.resolveUrl(url));
 
 		if (!res.ok) {
 			throw await ApiClient.buildError(res);
@@ -18,7 +22,7 @@ export class ApiClient {
 	}
 
 	static async getOrNull<T>(url: string): Promise<T | null> {
-		const res = await fetch(url);
+		const res = await fetch(this.resolveUrl(url));
 
 		if (res.status === 401) {
 			return null;
@@ -34,7 +38,7 @@ export class ApiClient {
 	}
 
 	static async post<T>(url: string, body?: unknown): Promise<T> {
-		const res = await fetch(url, {
+		const res = await fetch(this.resolveUrl(url), {
 			method: 'POST',
 			headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
 			body: body !== undefined ? JSON.stringify(body) : undefined
@@ -47,6 +51,12 @@ export class ApiClient {
 		const data = await res.json();
 
 		return data as T;
+	}
+
+	private static resolveUrl(url: string): string {
+		const relativeUrl = url.replace(/^\/+/, '');
+
+		return new URL(relativeUrl, document.baseURI).toString();
 	}
 
 	private static async buildError(res: Response): Promise<Error> {

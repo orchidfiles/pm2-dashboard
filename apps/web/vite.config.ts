@@ -12,6 +12,7 @@ export default defineConfig(({ mode }) => {
 	const webPort = Number(env.WEB_PORT) || 3101;
 
 	return {
+		base: './',
 		plugins: [tailwindcss(), svelte(), Icons({ compiler: 'svelte', autoInstall: false })],
 		resolve: {
 			alias: {

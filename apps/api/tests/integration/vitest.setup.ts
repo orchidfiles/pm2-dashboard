@@ -2,7 +2,8 @@ import 'reflect-metadata';
 
 import { join } from 'path';
 
-import { Global, Module, type INestApplication } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
+import { type NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
@@ -22,9 +23,9 @@ const migrationsFolder = join(import.meta.dirname, '../../drizzle');
 
 let sqliteDb: InstanceType<typeof Database>;
 let drizzleDb: DrizzleDb;
-let nestApp: INestApplication;
+let nestApp: NestExpressApplication;
 
-export function getApp(): INestApplication {
+export function getApp(): NestExpressApplication {
 	return nestApp;
 }
 
@@ -53,7 +54,7 @@ beforeAll(async () => {
 		imports: [AppConfigModule, TestDatabaseModule, AppSettingsModule, AuthModule]
 	}).compile();
 
-	nestApp = moduleRef.createNestApplication();
+	nestApp = moduleRef.createNestApplication<NestExpressApplication>();
 
 	const configService = nestApp.get(AppConfigService);
 	const store = nestApp.get(SqliteSessionStore);

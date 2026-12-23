@@ -1,19 +1,27 @@
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { type NestExpressApplication } from '@nestjs/platform-express';
 import session from 'express-session';
 
 import { AllExceptionsFilter } from 'common/filters/all-exception.filter';
 import { CustomSerializerInterceptor } from 'common/interceptors/custom-serializer.interceptor';
 import { NullFieldsInterceptor } from 'common/interceptors/null-fields.interceptor';
 import { AppConfigService } from 'core/app-config/app-config.service';
-import { NodeEnv } from 'enums';
 import { SqliteSessionStore } from 'src/database';
 
 export class AppBootstrap {
-	static configureSession(app: INestApplication, configService: AppConfigService, store: SqliteSessionStore, secret: string) {
-		const isProduction = configService.config.NODE_ENV === NodeEnv.production;
-		const isLocalhost = ['127.0.0.1', 'localhost'].includes(configService.config.APP_HOST);
-		const isSecure = isProduction && !isLocalhost;
+	/**
+	 * `secure: 'auto'` marks the cookie Secure only when the request arrived over HTTPS.
+	 * `trust proxy` is limited to loopback so `X-Forwarded-Proto` is honored only from a reverse proxy
+	 * on the same host (nginx, Caddy); remote clients cannot spoof it.
+	 */
+	static configureSession(
+		app: NestExpressApplication,
+		configService: AppConfigService,
+		store: SqliteSessionStore,
+		secret: string
+	) {
+		app.set('trust proxy', 'loopback');
 
 		app.use(
 			session({
@@ -23,7 +31,7 @@ export class AppBootstrap {
 				saveUninitialized: false,
 				cookie: {
 					httpOnly: true,
-					secure: isSecure,
+					secure: 'auto',
 					maxAge: configService.sessionMaxAgeMs
 				}
 			})

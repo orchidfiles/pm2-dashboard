@@ -1,6 +1,6 @@
 {
 	"name": "pm2-dashboard",
-	"version": "0.2.1",
+	"version": "0.2.2",
 	"description": "Self-hosted web dashboard for PM2. No cloud, no subscriptions.",
 	"keywords": [
 		"pm2",
